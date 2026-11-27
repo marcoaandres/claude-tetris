@@ -39,7 +39,7 @@ function createBoard() {
 function randomPiece() {
   const type = Math.floor(Math.random() * 7) + 1;
   const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0, rot: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -71,6 +71,8 @@ function tryRotate() {
     if (!collide(rotated, current.x + kick, current.y)) {
       current.shape = rotated;
       current.x += kick;
+      current.rot = (current.rot + 1) % 4;
+      comboNoteRotate(); // combo.js (T-spin)
       return;
     }
   }
@@ -83,7 +85,8 @@ function merge() {
         board[current.y + r][current.x + c] = current.shape[r][c];
 }
 
-function clearLines() {
+// tspin: resultado de comboDetectTSpin() calculado antes de fijar la pieza
+function clearLines(tspin) {
   let cleared = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r].every(v => v !== 0)) {
@@ -94,9 +97,14 @@ function clearLines() {
     }
   }
   recordsTrackClear(cleared);
+  const perfectClear = cleared > 0 && board.every(row => row.every(v => v === 0));
+  const points = comboOnLock(cleared, tspin, perfectClear); // combo.js
+  if (points) {
+    score += points * level;
+    updateHUD();
+  }
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
     level = Math.max(startLevel, Math.floor(lines / 10) + 1);
     dropInterval = dropIntervalFor(level);
     updateHUD();
@@ -115,6 +123,7 @@ function ghostY() {
 
 function hardDrop() {
   const gy = ghostY();
+  if (gy > current.y) comboNoteMove();
   score += (gy - current.y) * 2;
   current.y = gy;
   lockPiece();
@@ -123,6 +132,7 @@ function hardDrop() {
 function softDrop() {
   if (!collide(current.shape, current.x, current.y + 1)) {
     current.y++;
+    comboNoteMove();
     score += 1;
     updateHUD();
   } else {
@@ -131,14 +141,16 @@ function softDrop() {
 }
 
 function lockPiece() {
+  const tspin = comboDetectTSpin(current); // antes de fijar: mira las esquinas libres
   merge();
-  clearLines();
+  clearLines(tspin);
   spawn();
 }
 
 function spawn() {
   current = next;
   next = randomPiece();
+  comboNoteMove();
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -250,6 +262,7 @@ function loop(ts) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
+      comboNoteMove();
     } else {
       lockPiece();
     }
@@ -261,6 +274,7 @@ function loop(ts) {
 // lvl: nivel inicial (1–10); si no es válido se usa el elegido en el menú de pausa
 function init(lvl) {
   recordsOnGameStart();
+  comboReset(); // combo.js
   startLevel = resolveStartLevel(lvl); // pause.js
   board = createBoard();
   score = 0;
@@ -284,13 +298,14 @@ function init(lvl) {
 document.addEventListener('keydown', e => {
   if (!current) return; // partida aún no iniciada (pantalla de inicio)
   if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); return; }
+  if (e.code === 'KeyM') { comboToggleSound(); return; } // combo.js
   if (paused || gameOver) return;
   switch (e.code) {
     case 'ArrowLeft':
-      if (!collide(current.shape, current.x - 1, current.y)) current.x--;
+      if (!collide(current.shape, current.x - 1, current.y)) { current.x--; comboNoteMove(); }
       break;
     case 'ArrowRight':
-      if (!collide(current.shape, current.x + 1, current.y)) current.x++;
+      if (!collide(current.shape, current.x + 1, current.y)) { current.x++; comboNoteMove(); }
       break;
     case 'ArrowDown':
       softDrop();
@@ -328,7 +343,7 @@ themeToggle.addEventListener('click', () => {
 
 // ---- Selector de skin ----
 const skinSelect = document.getElementById('skin-select');
-const SKIN_GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyX', 'KeyP', 'Escape'];
+const SKIN_GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyX', 'KeyP', 'Escape', 'KeyM'];
 
 for (const [id, skin] of Object.entries(SKINS)) {
   const opt = document.createElement('option');

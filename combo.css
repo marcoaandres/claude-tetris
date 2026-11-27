@@ -1,0 +1,141 @@
+/* ---- Modo combo: panel, textos flotantes y sacudidas ---- */
+:root {
+  --fx-combo: #ffd54f;
+  --fx-tspin: #ba68c8;
+  --fx-tetris: #4dd0e1;
+  --fx-b2b: #ff8a65;
+  --fx-perfect: #81c784;
+  --fx-outline: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] {
+  --fx-combo: #e0a800;
+  --fx-tspin: #8e24aa;
+  --fx-tetris: #0097a7;
+  --fx-b2b: #e64a19;
+  --fx-perfect: #2e7d32;
+  --fx-outline: rgba(255, 255, 255, 0.9);
+}
+
+.board-wrap {
+  position: relative;
+}
+
+.combo-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fx-group {
+  position: absolute;
+  top: 38%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: fx-float 1.4s ease-out forwards;
+}
+
+.fx-text {
+  font-weight: 900;
+  font-size: 22px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  text-shadow:
+    -2px -2px 0 var(--fx-outline), 2px -2px 0 var(--fx-outline),
+    -2px 2px 0 var(--fx-outline), 2px 2px 0 var(--fx-outline),
+    0 0 12px currentColor;
+}
+
+.fx-combo   { color: var(--fx-combo); font-size: 26px; }
+.fx-tspin   { color: var(--fx-tspin); }
+.fx-tetris  { color: var(--fx-tetris); font-size: 28px; }
+.fx-b2b     { color: var(--fx-b2b); font-size: 16px; }
+.fx-perfect { color: var(--fx-perfect); font-size: 30px; }
+
+@keyframes fx-float {
+  0%   { opacity: 0; transform: translateY(20px) scale(0.6); }
+  15%  { opacity: 1; transform: translateY(0) scale(1.15); }
+  25%  { transform: translateY(0) scale(1); }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-60px) scale(1); }
+}
+
+/* Destello al hacer Perfect Clear */
+.combo-fx.flash {
+  animation: fx-flash 0.6s ease-out;
+}
+
+@keyframes fx-flash {
+  0%   { background: rgba(255, 255, 255, 0.55); }
+  100% { background: transparent; }
+}
+
+/* Sacudida del tablero */
+.board-wrap.shake-small { animation: fx-shake 0.25s ease-in-out; }
+.board-wrap.shake-big   { animation: fx-shake 0.5s ease-in-out; }
+
+@keyframes fx-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 2px); }
+  40% { transform: translate(4px, -2px); }
+  60% { transform: translate(-3px, -1px); }
+  80% { transform: translate(3px, 1px); }
+}
+
+/* Panel lateral */
+.combo-value {
+  display: inline-block;
+  transform-origin: left center;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.combo-section.active .combo-value {
+  color: var(--fx-combo);
+}
+
+.combo-value.bump {
+  animation: fx-bump 0.35s ease-out;
+}
+
+@keyframes fx-bump {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+
+.b2b-badge {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--fx-b2b);
+  color: #fff;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.b2b-badge.hidden {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-wrap.shake-small,
+  .board-wrap.shake-big,
+  .combo-value.bump {
+    animation: none;
+  }
+  .fx-group {
+    animation: fx-fade 1.4s linear forwards;
+  }
+  @keyframes fx-fade {
+    0%, 75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

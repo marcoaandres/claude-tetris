@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="records.css" />
   <link rel="stylesheet" href="pause.css" />
+  <link rel="stylesheet" href="combo.css" />
 </head>
 <body>
   <button id="theme-toggle" class="theme-toggle" role="switch" aria-checked="false" aria-label="Modo claro">
@@ -20,7 +21,10 @@
 
     <div class="game-area">
     <div class="game-container">
-      <canvas id="board" width="300" height="600"></canvas>
+      <div id="board-wrap" class="board-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div id="combo-fx" class="combo-fx" aria-live="polite"></div>
+      </div>
 
       <aside class="panel">
         <div class="panel-section">
@@ -34,6 +38,11 @@
         <div class="panel-section">
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
+        </div>
+
+        <div id="combo-section" class="panel-section combo-section">
+          <span class="label">COMBO <span id="b2b-badge" class="b2b-badge hidden">B2B</span></span>
+          <span class="value combo-value" id="combo-value">—</span>
         </div>
 
         <div class="panel-section">
@@ -54,6 +63,7 @@
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
             <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
+            <li><kbd>M</kbd> sonido: <span id="sound-state">on</span></li>
           </ul>
         </div>
       </aside>
@@ -86,6 +96,7 @@
             <li><span><kbd>↓</kbd></span> bajar</li>
             <li><span><kbd>Space</kbd></span> caída</li>
             <li><span><kbd>P</kbd><kbd>Esc</kbd></span> pausa / reanudar</li>
+            <li><span><kbd>M</kbd></span> sonido on / off</li>
           </ul>
           <p class="pause-controls-note">En este menú: <kbd>↑</kbd><kbd>↓</kbd> navegar, <kbd>Enter</kbd> elegir, <kbd>←</kbd><kbd>→</kbd> nivel</p>
         </div>
@@ -115,6 +126,7 @@
   <script src="skins.js"></script>
   <script src="records.js"></script>
   <script src="pause.js"></script>
+  <script src="combo.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

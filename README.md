@@ -92,6 +92,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P` / `Esc` | Abrir / cerrar el menú de pausa |
+| `M`       | Activar / desactivar el sonido    |
 | `Enter`   | Empezar partida (pantalla de inicio) / guardar nombre del record |
 
 Dentro del menú de pausa:
@@ -155,7 +156,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
-- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
+- **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual (con los bonus del modo combo, ver `combo.js`); el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: la partida empieza en el nivel inicial elegido y el nivel es `max(nivelInicial, floor(líneas / 10) + 1)`; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
@@ -176,6 +177,23 @@ Datos en `localStorage` (lecturas y escrituras protegidas con `try/catch`; datos
 - `tetris.stats`: `{ bestCombo, maxLines }`, mejor combo y líneas máximas históricas. Se guardan aparte para que cuenten aunque la partida no entre en el top 5.
 
 El **combo** es el número de piezas fijadas consecutivas que eliminan al menos una línea. El nombre admite hasta 12 caracteres (`Jugador` si se deja vacío) y se pinta con `textContent`, nunca como HTML. Si se pulsa **Reiniciar** sin guardar, el record se guarda con el nombre por defecto. **Resetear records** pide confirmación y borra ambas claves.
+
+### 6. `combo.js` y `combo.css`
+
+Modo combo y multiplicadores. `combo.js` se carga **antes** de `game.js`; `lockPiece()` detecta el T-spin antes de fijar la pieza y `clearLines()` llama a `comboOnLock(líneas, tspin, perfectClear)`, que devuelve los puntos base (game.js los multiplica por el nivel).
+
+| Concepto | Regla | Puntos base (× nivel) |
+| -------- | ----- | --------------------- |
+| **Combo** | Cada pieza consecutiva que limpia líneas sube el multiplicador: x1, x2, x3, x4… Una pieza que no limpia lo reinicia. | Puntos de la jugada × multiplicador |
+| **T-spin** | Pieza T, último movimiento = rotación y ≥ 3 de las 4 esquinas de su caja 3×3 ocupadas (o fuera del tablero). Es _mini_ si no están ocupadas las dos esquinas del lado hacia el que apunta. | 400 / 800 / 1200 / 1600 (0–3 líneas); mini: 100 / 200 / 400 |
+| **Back-to-Back** | Dos limpiezas "difíciles" seguidas (Tetris o T-spin con líneas). Las piezas sin líneas no lo rompen; una limpieza normal sí. | × 1,5 |
+| **Perfect Clear** | El tablero queda vacío tras limpiar. Se suma aparte (no lo afecta el multiplicador de combo). | 800 / 1200 / 1800 / 2000 (1–4 líneas); B2B Tetris: 3200 |
+
+Fórmula: `(base × 1,5 si B2B) × multiplicador de combo + bonus Perfect Clear`, todo × nivel.
+
+Efectos: textos flotantes sobre el tablero (`COMBO x3`, `T-SPIN DOUBLE`, `BACK-TO-BACK`, `PERFECT CLEAR!`), indicador **COMBO** y distintivo **B2B** en el panel, sacudida del tablero en B2B, combos ≥ x4 y Perfect Clear (con destello), y sonidos sintetizados con Web Audio cuyo tono sube con el multiplicador. La tecla `M` activa/desactiva el sonido (`tetris.sound` en `localStorage`). Con `prefers-reduced-motion` se omiten sacudidas y escalados.
+
+> `records.js` sigue contando su propio combo (`maxCombo`) para las estadísticas; el estado del modo combo vive en el objeto `chain` para no chocar con esas globales.
 
 ### Flujo del juego
 
@@ -225,6 +243,8 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── records.css     # Estilos de la tabla de records y pantalla de inicio
 ├── pause.js        # Menú de pausa y nivel inicial (se carga antes de game.js)
 ├── pause.css       # Estilos del menú de pausa
+├── combo.js        # Modo combo: multiplicador, T-spin, B2B, Perfect Clear y sonido
+├── combo.css       # Efectos visuales del modo combo
 └── README.md
 ```
 
@@ -241,6 +261,7 @@ Algunos parámetros fáciles de tunear en `game.js` y `skins.js`:
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `SKINS[id].colors` (`skins.js`) | Paleta de colores por tipo de pieza de cada skin | 7 colores por skin |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `TSPIN_SCORES`, `PERFECT_CLEAR_SCORES`, `B2B_FACTOR` (`combo.js`) | Bonus del modo combo | ver sección 6 |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Para añadir una skin nueva basta con agregar una entrada a `SKINS` en `skins.js`: aparecerá automáticamente en el selector.
