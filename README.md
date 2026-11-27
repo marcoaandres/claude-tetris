@@ -37,6 +37,10 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
+- **Piezas no estándar** que aparecen de vez en cuando:
+  - Pentominós **`+`**, **`U`** e **`Y`** (8 % de probabilidad en total).
+  - **3×3 hueca** como reto (3 % de probabilidad).
+  - **1×1** (_single_) como recompensa: tras un Tetris (4 líneas a la vez) la siguiente pieza que se genera es una 1×1. Aparece primero en la vista previa, así que nunca sustituye por sorpresa a la pieza que ya se veía.
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -131,7 +135,7 @@ Aporta el aspecto visual con estética _dark / retro arcade_: fondo oscuro, tipo
 Define el objeto `SKINS` con las cuatro apariencias. Cada skin tiene:
 
 - `name`: etiqueta que se muestra en el selector.
-- `colors`: paleta por tipo de pieza (índice 0 vacío, 1–7 para I, O, T, S, Z, J, L).
+- `colors`: paleta por tipo de pieza (índice 0 vacío, 1–7 para I, O, T, S, Z, J, L y 8–12 para `+`, `U`, `Y`, 1×1 y 3×3 hueca).
 - `boardBg`, `gridColor`, `nextBg`: fondo del tablero, color de la rejilla y fondo de la vista previa (`null` = usar los colores del tema claro/oscuro).
 - `drawBlock(ctx, px, py, size, color, alpha)`: cómo se pinta un bloque.
 
@@ -150,8 +154,9 @@ También expone `getSkin()` (skin activa), `getSkinId()` (su identificador) y `s
 
 Contiene toda la lógica del juego. A grandes rasgos:
 
-- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7) que identifica la pieza.
+- **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–12) que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
+- **Generación de piezas** (`randomType`): si hay una recompensa pendiente (`rewardPending`, activada en `clearLines` al hacer un Tetris) sale la 1×1; si no, la 3×3 hueca con `HOLLOW_CHANCE`, un pentominó (`+`, `U`, `Y`) con `PENTOMINO_CHANCE` y, en el resto de casos, una de las 7 estándar.
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
@@ -259,7 +264,9 @@ Algunos parámetros fáciles de tunear en `game.js` y `skins.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `SKINS[id].colors` (`skins.js`) | Paleta de colores por tipo de pieza de cada skin | 7 colores por skin |
+| `SKINS[id].colors` (`skins.js`) | Paleta de colores por tipo de pieza de cada skin | 12 colores por skin |
+| `PENTOMINO_CHANCE` | Probabilidad de que salga un pentominó (`+`, `U`, `Y`) | `0.08` |
+| `HOLLOW_CHANCE` | Probabilidad de que salga la 3×3 hueca   | `0.03`                |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `TSPIN_SCORES`, `PERFECT_CLEAR_SCORES`, `B2B_FACTOR` (`combo.js`) | Bonus del modo combo | ver sección 6 |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
