@@ -121,6 +121,20 @@ body {
   border-radius: 4px;
 }
 
+/* ---- Power-ups ---- */
+.powerup-status,
+.powerup-freeze {
+  font-size: 12px;
+  color: var(--text);
+  max-width: 120px;
+}
+
+.powerup-freeze {
+  color: #40c4ff;
+  font-weight: 700;
+  font-family: 'Courier New', Courier, monospace;
+}
+
 /* ---- Selector de skin ---- */
 .skin-select {
   background: var(--kbd-bg);

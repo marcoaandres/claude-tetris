@@ -23,6 +23,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [3. `skins.js`](#3-skinsjs)
     - [4. `game.js`](#4-gamejs)
     - [5. `records.js` y `records.css`](#5-recordsjs-y-recordscss)
+    - [6. `powerups.js`](#6-powerupsjs)
     - [Flujo del juego](#flujo-del-juego)
   - [Tecnologías](#tecnologías)
   - [Estructura del proyecto](#estructura-del-proyecto)
@@ -48,6 +49,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pantalla de inicio** con botón _Jugar_ (o `Enter`): el juego ya no arranca solo al cargar la página.
 - **Tabla de records local** (top 5) guardada en `localStorage`, con nombre del jugador, puntos, líneas y mejor combo. Se muestra en la pantalla de inicio y en el Game Over, resaltando la puntuación nueva si entra en el top. Incluye un botón para resetear records.
 - **Mejor combo** y **líneas máximas** históricas.
+- **Power-ups aleatorios**: cada 5 líneas la siguiente pieza es un orbe especial (ver [Power-ups](#6-powerupsjs)).
 - **Skins visuales** seleccionables desde el panel (Retro, Neón, Pastel y Pixel art); el cambio se aplica al instante, sin recargar, y la preferencia se guarda en `localStorage` (clave `tetris.skin`).
 
 ---
@@ -177,6 +179,23 @@ Datos en `localStorage` (lecturas y escrituras protegidas con `try/catch`; datos
 
 El **combo** es el número de piezas fijadas consecutivas que eliminan al menos una línea. El nombre admite hasta 12 caracteres (`Jugador` si se deja vacío) y se pinta con `textContent`, nunca como HTML. Si se pulsa **Reiniciar** sin guardar, el record se guarda con el nombre por defecto. **Resetear records** pide confirmación y borra ambas claves.
 
+### 6. `powerups.js`
+
+Cada `POWERUP_EVERY` (5) líneas, la siguiente pieza de la cola es un **orbe** de 1×1 con un efecto elegido al azar. Se mueve, rota y cae como cualquier pieza (también aparece en _NEXT_), pero al fijarse **no se queda en el tablero**: dispara su efecto en la celda donde aterriza. El panel muestra cuántas líneas faltan para el siguiente y el tiempo restante de Congelar.
+
+| Power-up    | Efecto                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 💣 Bomba    | Destruye el área 3×3 centrada en el orbe.                                                                                 |
+| ⚡ Rayo     | Limpia la fila y la columna completas del orbe.                                                                           |
+| 🎨 Tinte    | Convierte en **comodines** todos los bloques del color sobre el que cae (si cae al suelo, el color más abundante).        |
+| 🧲 Gravedad | Compacta el tablero: los bloques de cada columna caen hasta rellenar los huecos.                                          |
+| ❄️ Congelar | Detiene la caída automática durante 5 s (la pieza se sigue moviendo y se puede bajar a mano). El tiempo no corre en pausa. |
+
+- Los **comodines** (bloques arcoíris con ★) cuentan como bloque normal para completar líneas y dan **50 × nivel** puntos extra cada uno al eliminarse.
+- Bomba y Rayo dan **10 × nivel** puntos por bloque destruido.
+- Tras el efecto se comprueban líneas completas como en cualquier fijado (p. ej. Gravedad puede completar varias).
+- Se carga antes de `game.js`, que lo usa en `spawn()` (`nextPieceWithPowerups`), `lockPiece()` (`applyPowerUp`), `clearLines()` (`powerupsOnLines`, `wildBonus`), `loop()` (`powerupsTick`, `isFrozen`), `init()` (`powerupsReset`) y en el dibujo.
+
 ### Flujo del juego
 
 ```
@@ -225,6 +244,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 ├── records.css     # Estilos de la tabla de records y pantalla de inicio
 ├── pause.js        # Menú de pausa y nivel inicial (se carga antes de game.js)
 ├── pause.css       # Estilos del menú de pausa
+├── powerups.js     # Power-ups aleatorios (se carga antes de game.js)
 └── README.md
 ```
 

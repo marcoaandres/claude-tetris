@@ -85,8 +85,10 @@ function merge() {
 
 function clearLines() {
   let cleared = 0;
+  let bonus = 0;
   for (let r = ROWS - 1; r >= 0; r--) {
     if (board[r].every(v => v !== 0)) {
+      bonus += wildBonus(board[r]); // powerups.js: puntos extra por comodines
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
       cleared++;
@@ -96,8 +98,9 @@ function clearLines() {
   recordsTrackClear(cleared);
   if (cleared) {
     lines += cleared;
-    score += (LINE_SCORES[cleared] || 0) * level;
+    score += (LINE_SCORES[cleared] || 0) * level + bonus;
     level = Math.max(startLevel, Math.floor(lines / 10) + 1);
+    powerupsOnLines(lines); // powerups.js
     dropInterval = dropIntervalFor(level);
     updateHUD();
   }
@@ -131,14 +134,15 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
+  if (current.power) applyPowerUp(current); // powerups.js: el orbe no se queda en el tablero
+  else merge();
   clearLines();
   spawn();
 }
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  next = nextPieceWithPowerups(); // powerups.js
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -155,9 +159,19 @@ function updateHUD() {
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const skin = getSkin();
+  const px = x * size, py = y * size;
+  const wild = colorIndex === WILD; // comodín (powerups.js)
   context.globalAlpha = alpha ?? 1;
-  skin.drawBlock(context, x * size, y * size, size, skin.colors[colorIndex], alpha);
+  skin.drawBlock(context, px, py, size, wild ? wildFill(context, px, py, size) : skin.colors[colorIndex], alpha);
   context.globalAlpha = 1;
+  if (wild) drawWildMark(context, px, py, size);
+}
+
+// Celda de una pieza en juego: orbe si es un power-up, bloque normal si no
+function drawPieceBlock(context, piece, x, y, value, size, alpha) {
+  if (!value) return;
+  if (piece.power) drawPowerCell(context, x * size, y * size, size, piece.power, alpha);
+  else drawBlock(context, x, y, value, size, alpha);
 }
 
 // Pinta el fondo de un canvas; si la skin no define color se usa el del tema (CSS)
@@ -199,17 +213,23 @@ function draw() {
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
-        drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
+        drawPieceBlock(ctx, current, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
   // current piece
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
-      drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+      drawPieceBlock(ctx, current, current.x + c, current.y + r, current.shape[r][c], BLOCK);
+
+  drawPowerupEffects(ctx, BLOCK); // powerups.js
 }
 
 function drawNext() {
   const NB = 30;
   fillBackground(nextCtx, nextCanvas, getSkin().nextBg);
+  if (next.power) { // orbe centrado en la vista previa
+    drawPowerCell(nextCtx, (nextCanvas.width - NB) / 2, (nextCanvas.height - NB) / 2, NB, next.power);
+    return;
+  }
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -245,7 +265,8 @@ function togglePause() {
 function loop(ts) {
   const dt = ts - lastTime;
   lastTime = ts;
-  dropAccum += dt;
+  powerupsTick(dt); // powerups.js
+  if (!isFrozen()) dropAccum += dt; // Congelar detiene la caída automática
   if (dropAccum >= dropInterval) {
     dropAccum = 0;
     if (!collide(current.shape, current.x, current.y + 1)) {
@@ -271,6 +292,7 @@ function init(lvl) {
   dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   lastTime = performance.now();
+  powerupsReset(); // powerups.js
   next = randomPiece();
   spawn();
   updateHUD();
