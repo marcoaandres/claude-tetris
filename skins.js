@@ -1,7 +1,8 @@
 'use strict';
 
 // ---- Skins visuales ----
-// Cada skin define su paleta (índice 0 = vacío, 1..7 = I, O, T, S, Z, J, L),
+// Cada skin define su paleta (índice 0 = vacío, 1..7 = I, O, T, S, Z, J, L,
+// 8..12 = piezas no estándar: +, U, Y, 1×1 y 3×3 hueca),
 // los colores de fondo/rejilla y su propia función para dibujar un bloque.
 // drawBlock(ctx, px, py, size, color, alpha) recibe coordenadas en píxeles
 // de la esquina superior izquierda de la celda. La opacidad (alpha) ya viene
@@ -48,6 +49,11 @@ const SKINS = {
       '#e57373', // Z - red
       '#447170', // J - verde azulado
       '#ffb74d', // L - orange
+      '#f06292', // + - rosa
+      '#9575cd', // U - violeta
+      '#aed581', // Y - lima
+      '#ffffff', // 1×1 - blanco (recompensa)
+      '#90a4ae', // 3×3 hueca - gris acero (reto)
     ],
     boardBg: null,
     gridColor: null,
@@ -72,6 +78,11 @@ const SKINS = {
       '#ff1744', // Z
       '#2979ff', // J
       '#ff9100', // L
+      '#ff4fd8', // +
+      '#8c52ff', // U
+      '#c6ff00', // Y
+      '#ffffff', // 1×1
+      '#b0bec5', // 3×3 hueca
     ],
     boardBg: '#000000',
     gridColor: '#101018',
@@ -107,6 +118,11 @@ const SKINS = {
       '#f7b9b9', // Z
       '#a9c9e8', // J
       '#ffd6a8', // L
+      '#f8c8dc', // +
+      '#c9bdf0', // U
+      '#e2f0b0', // Y
+      '#fdfdfd', // 1×1
+      '#c8ccd4', // 3×3 hueca
     ],
     boardBg: '#2a2733',
     gridColor: '#35313f',
@@ -134,6 +150,11 @@ const SKINS = {
       '#e40058', // Z
       '#0058f8', // J
       '#f87858', // L
+      '#f878f8', // +
+      '#6844fc', // U
+      '#b8f818', // Y
+      '#fcfcfc', // 1×1
+      '#7c7c7c', // 3×3 hueca
     ],
     boardBg: '#101020',
     gridColor: '#1c1c30',
